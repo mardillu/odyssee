@@ -51,13 +51,26 @@ async function analyzeImages(filePaths) {
 async function generateStory(descriptions) {
     const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
 
-    let prompt = "Create a cohesive, engaging travel story based on the following sequence of events/descriptions. The story should be suitable for a voiceover narration. \n\n";
+    let prompt = `Create a social media-style travel story based on the following sequence of events/descriptions.
+    Style requirements:
+    - STRICTLY Casual, personal, and conversational tone (like a friend telling a friend).
+    - Start directly with the event (e.g., "So I went to..."). AVOID philosophical or poetic intros like "There is a rhythm...".
+    - Chronological flow.
+    - Use first-person "I" (or "We" if multiple people).
+    - Use emojis naturally 🌍 ✈️.
+    - Keep paragraphs short and punchy.
+    - Examples of tone: "So I went to Tanzania last weekend 🇹🇿", "The place was really nice — good food...".
+    - The story should be suitable for a voiceover narration (avoid hashtags or visual-only elements).
+    - Return a JSON object with:
+    1. "story": The full coherent story text.
+    2. "segments": An array of segments, each corresponding to an image index, with "image_index" and "text" (the part of the story that matches this image).
+    
+    Descriptions:
+    `;
 
     descriptions.forEach((item, index) => {
         prompt += `Image ${index + 1}: ${item.description}\n`;
     });
-
-    prompt += "\nReturn the response as a JSON object with a 'story' field containing the full narrative text, and a 'segments' array where each segment corresponds to an image index (0-based) and has a 'text' field with the specific sentence(s) for that image.";
 
     try {
         const result = await model.generateContent(prompt);
