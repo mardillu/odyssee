@@ -5,7 +5,7 @@ import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Change this to your computer's IP if testing on physical device
-const API_URL = 'http://172.31.124.53:3000/api';
+const API_URL = 'http://192.168.1.200:3000/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
@@ -86,18 +86,34 @@ export default function UploadScreen({ navigation }) {
                 renderItem={({ item }) => (
                     <Image source={{ uri: item.uri }} style={styles.thumbnail} />
                 )}
+                contentContainerStyle={styles.listContent}
             />
 
             {loading ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#0000ff" />
-                    <Text>{status}</Text>
+                    <ActivityIndicator size="large" color="#007AFF" />
+                    <Text style={styles.loadingText}>{status}</Text>
                 </View>
             ) : (
                 <View style={styles.buttonContainer}>
-                    <Button title="Pick Images" onPress={pickImages} />
-                    <View style={{ height: 10 }} />
-                    <Button title="Analyze & Create Story" onPress={handleNext} disabled={images.length === 0} />
+                    <TouchableOpacity
+                        style={styles.secondaryButton}
+                        onPress={pickImages}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.secondaryButtonText}>📷 Pick Images</Text>
+                    </TouchableOpacity>
+
+                    <View style={{ height: 16 }} />
+
+                    <TouchableOpacity
+                        style={[styles.primaryButton, images.length === 0 && styles.disabledButton]}
+                        onPress={handleNext}
+                        disabled={images.length === 0}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.primaryButtonText}>Analyze & Create Story 🚀</Text>
+                    </TouchableOpacity>
                 </View>
             )}
         </SafeAreaView>
@@ -105,9 +121,71 @@ export default function UploadScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 20, backgroundColor: '#fff' },
-    title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, textAlign: 'center' },
-    thumbnail: { width: 100, height: 100, margin: 5, borderRadius: 5 },
-    loadingContainer: { marginTop: 20, alignItems: 'center' },
-    buttonContainer: { marginTop: 20 }
+    container: { flex: 1, padding: 24, backgroundColor: '#f5f5f5' },
+    title: {
+        fontSize: 32,
+        fontWeight: '800',
+        marginBottom: 30,
+        textAlign: 'center',
+        color: '#333',
+        letterSpacing: 0.5
+    },
+    listContent: {
+        alignItems: 'center',
+        paddingBottom: 20
+    },
+    thumbnail: {
+        width: 100,
+        height: 100,
+        margin: 6,
+        borderRadius: 16, // More rounded
+        backgroundColor: '#ddd'
+    },
+    loadingContainer: {
+        marginTop: 40,
+        alignItems: 'center'
+    },
+    loadingText: {
+        marginTop: 12,
+        fontSize: 16,
+        color: '#666',
+        fontWeight: '500'
+    },
+    buttonContainer: {
+        marginTop: 20,
+        marginBottom: 20
+    },
+    // Custom Buttons
+    primaryButton: {
+        backgroundColor: '#007AFF',
+        paddingVertical: 18,
+        borderRadius: 30,
+        alignItems: 'center',
+        shadowColor: '#007AFF',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 6,
+    },
+    primaryButtonText: {
+        color: '#fff',
+        fontSize: 18,
+        fontWeight: 'bold',
+        letterSpacing: 0.5
+    },
+    disabledButton: {
+        backgroundColor: '#A0C8FF',
+        shadowOpacity: 0
+    },
+    secondaryButton: {
+        backgroundColor: '#E5E5EA',
+        paddingVertical: 16,
+        borderRadius: 30,
+        alignItems: 'center',
+    },
+    secondaryButtonText: {
+        color: '#007AFF',
+        fontSize: 17,
+        fontWeight: '600'
+    }
 });
