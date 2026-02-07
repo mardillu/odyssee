@@ -76,7 +76,7 @@ function delay(ms) {
 }
 
 async function analyzeImages(filePaths) {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
 
     // Prepare all image parts
     const imageParts = filePaths.map(filePath => {
@@ -137,12 +137,23 @@ async function analyzeImages(filePaths) {
 }
 
 async function generateStory(descriptions) {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+
+    // Calculate target length
+    const numImages = descriptions.length;
+    const targetWordsPerImage = 30; // ~10-12 seconds reading time
+    const totalTargetWords = numImages * targetWordsPerImage;
 
     let prompt = `Create a social media-style travel story based on the following sequence of events/descriptions.
+    
+    CRITICAL CONSTRAINTS:
+    1. **Total Length**: The story must be approximately ${totalTargetWords} words long. (+/- 10 words).
+    2. **Pacing**: Dedicate roughly ${targetWordsPerImage} words to each image segment.
+    3. **Visual Grounding**: You MUST mention specific visual details visible in the images to prove you "saw" them (e.g., "that blue boat," "the sunset behind the pier," "my red hat"). Do not just say "I saw a boat."
+    
     Style requirements:
     - STRICTLY Casual, personal, and conversational tone (like a friend telling a friend).
-    - Start directly with the event (e.g., "So I went to..."). AVOID philosophical or poetic intros like "There is a rhythm...".
+    - Start directly with the event (e.g., "So I went to..."). AVOID philosophical or poetic intros like "There is a rhythm..." or "Wanderlust is...".
     - Chronological flow.
     - Use first-person "I" (or "We" if multiple people).
     - Keep paragraphs short and punchy.
