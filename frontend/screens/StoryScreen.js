@@ -1,17 +1,58 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, Button, ScrollView, StyleSheet, ActivityIndicator, Alert, Image, TouchableOpacity } from 'react-native';
+import React, { useState, useCallback, memo } from 'react';
+import { View, Text, TextInput, ScrollView, StyleSheet, ActivityIndicator, Alert, Image, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const API_URL = 'http://192.168.1.200:3000/api';
+
+// Memoized Card Component to prevent unnecessary re-renders
+const ImageCard = memo(({ item, index, onUpdate, apiBaseUrl }) => {
+    // Construct Image URI Helper
+    const fileUri = item?.path
+        ? `${apiBaseUrl}/${item.path.replace('uploads/', 'uploads/').replace(/^\//, '')}`
+        : null;
+
+    return (
+        <View style={styles.imageCard}>
+            <View style={styles.cardContent}>
+                {/* Left Side: Thumbnail */}
+                {fileUri && (
+                    <Image
+                        source={{ uri: fileUri }}
+                        style={styles.thumbnail}
+                    />
+                )}
+
+                {/* Right Side: Vertical Inputs */}
+                <View style={styles.inputsContainer}>
+                    <InputGroup label="Location" value={item.location} field="location" index={index} onUpdate={onUpdate} />
+                    <InputGroup label="City" value={item.city} field="city" index={index} onUpdate={onUpdate} />
+                    <InputGroup label="Time" value={item.timeOfDay} field="timeOfDay" index={index} onUpdate={onUpdate} />
+                    <InputGroup label="Mood" value={item.mood} field="mood" index={index} onUpdate={onUpdate} />
+                </View>
+            </View>
+        </View>
+    );
+});
+
+// Helper for Inputs to keep code clean
+const InputGroup = ({ label, value, field, index, onUpdate }) => (
+    <View style={styles.inputGroup}>
+        <Text style={styles.fieldLabel}>{label}:</Text>
+        <TextInput
+            style={styles.input}
+            value={value}
+            placeholder={label}
+            onChangeText={(text) => onUpdate(index, field, text)}
+        />
+    </View>
+);
 
 export default function StoryScreen({ route, navigation }) {
     // data contains { descriptions: [], story: { story: "...", segments: [] } }
     const { data: initialData, images } = route.params;
 
     const [storyText, setStoryText] = useState(initialData.story.story);
-    // Initialize descriptions state with whatever backend sent (handles both old/new structure if compatible)
-    // New backend sends description, location, city, timeOfDay, mood, activity in the item
     const [descriptions, setDescriptions] = useState(initialData.descriptions.map(d => ({
         ...d,
         location: d.location || '',
@@ -23,17 +64,21 @@ export default function StoryScreen({ route, navigation }) {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState('');
 
-    const handleUpdateDescription = (index, field, value) => {
-        const updated = [...descriptions];
-        updated[index] = { ...updated[index], [field]: value };
-        setDescriptions(updated);
-    };
+    const handleUpdateDescription = useCallback((index, field, value) => {
+        setDescriptions(prev => {
+            const updated = [...prev];
+            // Only update if value actually changed to avoid churn (though React state setter handles this mostly)
+            if (updated[index][field] === value) return prev;
+            updated[index] = { ...updated[index], [field]: value };
+            return updated;
+        });
+    }, []);
 
     const handleRegenerateStory = async () => {
         setLoading(true);
         setStatus('Regenerating Story...');
         try {
-            const res = await axios.post(`${API_URL}/regenerate`, {
+            const res = await axios.post(`${API_URL}/analyze/regenerate`, {
                 descriptions: descriptions
             });
             setStoryText(res.data.story.story);
@@ -60,18 +105,12 @@ export default function StoryScreen({ route, navigation }) {
 
             // 2. Generate Video
             setStatus('Stitching Video...');
-            // Need absolute or relative paths that backend understands
-            // images from 'upload' are like { path: '/uploads/file.jpg', filename: '...' }
-            // Backend expects array of paths relative to root or absolute.
-            // Let's pass what we got from upload response: paths like '/uploads/xxx.jpg'
-            // We need to strip leading slash if backend expects 'uploads/...' or handle it there.
-            // Backend videoRoutes maps them to absolute.
 
             const imagePaths = images.map(img => img.path.startsWith('/') ? img.path.substring(1) : img.path);
 
             const videoRes = await axios.post(`${API_URL}/video`, {
                 imagePaths: imagePaths,
-                audioPath: audioPath // Backend returns full path for internal use
+                audioPath: audioPath
             }, {
                 timeout: 300000 // 5 minutes timeout
             });
@@ -86,129 +125,87 @@ export default function StoryScreen({ route, navigation }) {
         }
     };
 
-    return (
-        <SafeAreaView style={styles.container}>
-            <ScrollView>
-                <Text style={styles.header}>Review Your Story</Text>
+    const renderHeader = () => (
+        <View>
+            <Text style={styles.header}>Review Your Story</Text>
+            <Text style={styles.label}>Full Story (Editable):</Text>
+            <TextInput
+                style={styles.storyInput}
+                multiline
+                value={storyText}
+                onChangeText={setStoryText}
+                scrollEnabled={false} // Let parent scroll
+            />
+            <Text style={styles.subHeader}>Image Details (for Regeneration):</Text>
+        </View>
+    );
 
-                <Text style={styles.label}>Full Story (Editable):</Text>
-                <TextInput
-                    style={styles.storyInput}
-                    multiline
-                    value={storyText}
-                    onChangeText={setStoryText}
-                />
+    const renderFooter = () => (
+        <View style={{ paddingBottom: 50 }}>
+            <TouchableOpacity
+                style={styles.secondaryButton}
+                onPress={handleRegenerateStory}
+                activeOpacity={0.8}
+            >
+                <Text style={styles.secondaryButtonText}>✨ Regenerate Story</Text>
+            </TouchableOpacity>
 
-                <Text style={styles.subHeader}>Image Details (for Regeneration):</Text>
-                {descriptions.map((item, index) => {
-                    // Construct Image URI
-                    // images[index].path usually looks like 'uploads/filename.jpg' or '/uploads/...'
-                    // We need 'http://server:3000/uploads/...'
-                    // API_URL is .../api, so we strip /api
-                    const fileUri = images[index]?.path
-                        ? `${API_URL.replace('/api', '')}/${images[index].path.replace('uploads/', 'uploads/').replace(/^\//, '')}`
-                        : null;
+            <View style={{ height: 30 }} />
 
-                    return (
-                        <View key={index} style={styles.imageCard}>
-                            <View style={styles.cardContent}>
-                                {/* Left Side: Thumbnail */}
-                                {fileUri && (
-                                    <Image
-                                        source={{ uri: fileUri }}
-                                        style={styles.thumbnail}
-                                    />
-                                )}
-
-                                {/* Right Side: Vertical Inputs */}
-                                <View style={styles.inputsContainer}>
-                                    <View style={styles.inputGroup}>
-                                        <Text style={styles.fieldLabel}>Location:</Text>
-                                        <TextInput
-                                            style={styles.input}
-                                            value={item.location}
-                                            placeholder="Location"
-                                            onChangeText={(text) => handleUpdateDescription(index, 'location', text)}
-                                        />
-                                    </View>
-
-                                    <View style={styles.inputGroup}>
-                                        <Text style={styles.fieldLabel}>City:</Text>
-                                        <TextInput
-                                            style={styles.input}
-                                            value={item.city}
-                                            placeholder="City"
-                                            onChangeText={(text) => handleUpdateDescription(index, 'city', text)}
-                                        />
-                                    </View>
-
-                                    <View style={styles.inputGroup}>
-                                        <Text style={styles.fieldLabel}>Time:</Text>
-                                        <TextInput
-                                            style={styles.input}
-                                            value={item.timeOfDay}
-                                            placeholder="Time"
-                                            onChangeText={(text) => handleUpdateDescription(index, 'timeOfDay', text)}
-                                        />
-                                    </View>
-
-                                    <View style={styles.inputGroup}>
-                                        <Text style={styles.fieldLabel}>Mood:</Text>
-                                        <TextInput
-                                            style={styles.input}
-                                            value={item.mood}
-                                            placeholder="Mood"
-                                            onChangeText={(text) => handleUpdateDescription(index, 'mood', text)}
-                                        />
-                                    </View>
-                                </View>
-                            </View>
-
-                            {/* Optional: Keep raw description below or accessible if needed 
-                            <Text style={styles.readOnlyText}>{item.description}</Text>
-                            */}
-                        </View>
-                    );
-                })}
-
+            {loading ? (
+                <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color="#007AFF" />
+                    <Text style={{ marginTop: 10, color: '#666', fontSize: 16 }}>{status}</Text>
+                </View>
+            ) : (
                 <TouchableOpacity
-                    style={styles.secondaryButton}
-                    onPress={handleRegenerateStory}
+                    style={styles.primaryButton}
+                    onPress={handleCreateVideo}
                     activeOpacity={0.8}
                 >
-                    <Text style={styles.secondaryButtonText}>✨ Regenerate Story</Text>
+                    <Text style={styles.primaryButtonText}>🎬 Create Video</Text>
                 </TouchableOpacity>
+            )}
+        </View>
+    );
 
-                <View style={{ height: 30 }} />
-
-                {loading ? (
-                    <View style={styles.loadingContainer}>
-                        <ActivityIndicator size="large" color="#007AFF" />
-                        <Text style={{ marginTop: 10, color: '#666', fontSize: 16 }}>{status}</Text>
-                    </View>
-                ) : (
-                    <TouchableOpacity
-                        style={styles.primaryButton}
-                        onPress={handleCreateVideo}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={styles.primaryButtonText}>🎬 Create Video</Text>
-                    </TouchableOpacity>
-                )}
-                <View style={{ height: 50 }} />
-            </ScrollView>
+    return (
+        <SafeAreaView style={styles.container}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={{ flex: 1 }}
+                keyboardVerticalOffset={10}
+            >
+                <FlatList
+                    data={descriptions}
+                    keyExtractor={(item, index) => index.toString()}
+                    renderItem={({ item, index }) => (
+                        <ImageCard
+                            item={item}
+                            index={index}
+                            onUpdate={handleUpdateDescription}
+                            apiBaseUrl={API_URL.replace('/api', '')}
+                        />
+                    )}
+                    ListHeaderComponent={renderHeader}
+                    ListFooterComponent={renderFooter}
+                    keyboardShouldPersistTaps="handled"
+                    removeClippedSubviews={true} // Optimization
+                    initialNumToRender={5}
+                />
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 20, backgroundColor: '#f5f5f5' }, // Softer background
-    header: { fontSize: 28, fontWeight: '800', marginBottom: 20, color: '#333', letterSpacing: 0.5 },
+    container: { flex: 1, paddingHorizontal: 20, paddingTop: 10, backgroundColor: '#f5f5f5' },
+    header: { fontSize: 28, fontWeight: '800', marginBottom: 20, color: '#333', letterSpacing: 0.5, marginTop: 10 },
     subHeader: { fontSize: 20, fontWeight: '700', marginTop: 24, marginBottom: 16, color: '#444' },
     label: { fontSize: 14, fontWeight: '600', marginBottom: 8, color: '#666', textTransform: 'uppercase', letterSpacing: 1 },
 
     storyInput: {
-        height: 160,
+        minHeight: 120, // Dynamic height better?
         backgroundColor: '#fff',
         borderRadius: 16,
         padding: 16,
@@ -275,7 +272,7 @@ const styles = StyleSheet.create({
         color: '#333',
         height: 36,
         borderWidth: 1,
-        borderColor: 'transparent' // Cleaner look, rely on background
+        borderColor: 'transparent'
     },
 
     // Custom Buttons

@@ -76,7 +76,7 @@ function delay(ms) {
 }
 
 async function analyzeImages(filePaths) {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+    const model = genAI.getGenerativeModel({ model: "gemini-3-pro-preview" });
 
     // Prepare all image parts
     const imageParts = filePaths.map(filePath => {
@@ -137,7 +137,7 @@ async function analyzeImages(filePaths) {
 }
 
 async function generateStory(descriptions) {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+    const model = genAI.getGenerativeModel({ model: "gemini-3-pro-preview" });
 
     // Calculate target length
     const numImages = descriptions.length;
