@@ -13,7 +13,6 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'Invalid or empty filePaths provided' });
         }
 
-        // 1. Analyze each image
         // Fix paths to be absolute for fs.readFileSync in service, or relative to cwd
         // Service uses fs.readFileSync(path), so relative to CWD (project root) works if passed correctly.
         // Incoming filePaths are like "/uploads/filename.jpg" (from upload response) -> remove leading slash if needed
@@ -21,7 +20,6 @@ router.post('/', async (req, res) => {
 
         const descriptions = await aiService.analyzeImages(distinctPaths);
 
-        // 2. Generate Story
         const storyData = await aiService.generateStory(descriptions);
 
         res.json({
@@ -33,6 +31,25 @@ router.post('/', async (req, res) => {
         console.error('Analysis error:', error);
         require('fs').writeFileSync('error.log', `Analysis Error: ${error.message}\nStack: ${error.stack}\n`);
         res.status(500).json({ error: 'Failed to process images' });
+    }
+});
+
+// Regenerate Story
+// Body: { descriptions: Array<Object> } (Array of image description objects)
+router.post('/regenerate', async (req, res) => {
+    try {
+        const { descriptions } = req.body;
+
+        if (!descriptions || !Array.isArray(descriptions) || descriptions.length === 0) {
+            return res.status(400).json({ error: 'Invalid or empty descriptions provided' });
+        }
+        // descriptions array now contains user-edited metadata
+        const story = await aiService.generateStory(descriptions);
+        res.json({ story });
+    } catch (error) {
+        console.error('Regeneration error:', error);
+        require('fs').writeFileSync('error.log', `Regeneration Error: ${error.message}\nStack: ${error.stack}\n`);
+        res.status(500).json({ error: 'Failed to regenerate story' });
     }
 });
 
