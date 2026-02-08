@@ -1,13 +1,87 @@
-import React from 'react';
-import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import * as MediaLibrary from 'expo-media-library';
 
 const API_URL = 'http://192.168.1.200:3000';
 
 export default function ResultScreen({ route, navigation }) {
     const { videoUrl } = route.params;
     const fullVideoUrl = `${API_URL}${videoUrl}`;
+
+    const [sharing, setSharing] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const downloadVideo = async () => {
+        try {
+            const filename = videoUrl.split('/').pop();
+            const fileUri = FileSystem.cacheDirectory + filename;
+
+            // Check if file already exists? Or just overwrite. Overwrite is safer for updates.
+            const { uri } = await FileSystem.downloadAsync(fullVideoUrl, fileUri);
+            return uri;
+        } catch (e) {
+            console.error("Download error:", e);
+            throw new Error("Failed to download video.");
+        }
+    };
+
+    const handleShare = async () => {
+        if (!(await Sharing.isAvailableAsync())) {
+            Alert.alert("Error", "Sharing is not available on this device");
+            return;
+        }
+
+        setSharing(true);
+        try {
+            const localUri = await downloadVideo();
+            await Sharing.shareAsync(localUri);
+        } catch (e) {
+            Alert.alert("Error", "Failed to share video: " + e.message);
+        } finally {
+            setSharing(false);
+        }
+    };
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            const { status } = await MediaLibrary.requestPermissionsAsync(true);
+            if (status !== 'granted') {
+                Alert.alert("Permission needed", "We need permission to save to your gallery");
+                return;
+            }
+
+            const localUri = await downloadVideo();
+            await MediaLibrary.saveToLibraryAsync(localUri);
+
+            Alert.alert(
+                "Saved! 📸",
+                "Video saved to gallery. Would you like to share or open it?",
+                [
+                    { text: "Done", style: "cancel" },
+                    {
+                        text: "Open / Share",
+                        onPress: async () => {
+                            if (await Sharing.isAvailableAsync()) {
+                                await Sharing.shareAsync(localUri);
+                            } else {
+                                Alert.alert("Error", "Sharing not available");
+                            }
+                        }
+                    }
+                ]
+            );
+        } catch (e) {
+            console.error(e);
+            Alert.alert("Error", "Failed to save video: " + e.message);
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -26,10 +100,30 @@ export default function ResultScreen({ route, navigation }) {
             <View style={styles.buttonContainer}>
                 <TouchableOpacity
                     style={styles.primaryButton}
-                    onPress={() => Alert.alert("Share", "Sharing functionality coming soon!")}
+                    onPress={handleShare}
+                    disabled={sharing || saving}
                     activeOpacity={0.8}
                 >
-                    <Text style={styles.primaryButtonText}>Share Video 📤</Text>
+                    {sharing ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Share Video 📤</Text>
+                    )}
+                </TouchableOpacity>
+
+                <View style={{ height: 16 }} />
+
+                <TouchableOpacity
+                    style={[styles.primaryButton, { backgroundColor: '#34C759' }]} // Green for save
+                    onPress={handleSave}
+                    disabled={sharing || saving}
+                    activeOpacity={0.8}
+                >
+                    {saving ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Save to Gallery 💾</Text>
+                    )}
                 </TouchableOpacity>
 
                 <View style={{ height: 16 }} />
@@ -37,6 +131,7 @@ export default function ResultScreen({ route, navigation }) {
                 <TouchableOpacity
                     style={styles.secondaryButton}
                     onPress={() => navigation.popToTop()}
+                    disabled={sharing || saving}
                     activeOpacity={0.8}
                 >
                     <Text style={styles.secondaryButtonText}>Start Over 🔄</Text>
