@@ -33,16 +33,16 @@ function createWavHeader(dataLength, sampleRate = 24000, numChannels = 1, bitsPe
 }
 
 // Generate audio from text using Gemini 2.5 TTS
-async function generateAudio(text, outputPath) {
+async function generateAudio(text, outputPath, voiceName = 'Aoede') {
     try {
-        console.log(`Generating natural audio with ${MODEL_NAME}...`);
+        console.log(`Generating natural audio with ${MODEL_NAME} using voice: ${voiceName}...`);
 
         const payload = {
             contents: [{ parts: [{ text: text }] }],
             generationConfig: {
                 responseModalities: ["AUDIO"],
                 speechConfig: {
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } // "Aoede" (Confident, Expert) or "Fenrir" (Deep, Journey)
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } // "Aoede" or "Fenrir"
                 }
             }
         };

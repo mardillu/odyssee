@@ -99,7 +99,8 @@ export default function StoryScreen({ route, navigation }) {
         try {
             // 1. Generate Audio (TTS)
             const ttsRes = await axios.post(`${API_URL}/tts`, {
-                text: storyText
+                text: storyText,
+                voice: selectedVoice
             });
 
             const { audioPath } = ttsRes.data;
@@ -226,6 +227,14 @@ const styles = StyleSheet.create({
     aiDisclaimer: { fontSize: 12, color: '#888', fontStyle: 'italic', marginTop: 8, textAlign: 'right' },
     subHeader: { fontSize: 20, fontWeight: '700', marginTop: 24, marginBottom: 16, color: '#444' },
     label: { fontSize: 14, fontWeight: '600', marginBottom: 8, color: '#666', textTransform: 'uppercase', letterSpacing: 1 },
+
+    voiceContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, backgroundColor: '#fff', padding: 12, borderRadius: 16 },
+    voiceLabel: { fontSize: 16, fontWeight: '600', marginRight: 12, color: '#333' },
+    voiceOptions: { flexDirection: 'row', gap: 10 },
+    voiceOption: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: 'transparent' },
+    voiceOptionSelected: { backgroundColor: '#E3F2FD', borderColor: '#007AFF' },
+    voiceText: { fontSize: 14, color: '#666' },
+    voiceTextSelected: { color: '#007AFF', fontWeight: 'bold' },
 
     storyInput: {
         minHeight: 120, // Dynamic height better?

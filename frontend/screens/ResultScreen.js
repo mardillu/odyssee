@@ -14,6 +14,7 @@ export default function ResultScreen({ route, navigation }) {
 
     const [sharing, setSharing] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [isBuffering, setIsBuffering] = useState(true); // Start as buffering
 
     const downloadVideo = async () => {
         try {
@@ -94,7 +95,25 @@ export default function ResultScreen({ route, navigation }) {
                     useNativeControls
                     resizeMode={ResizeMode.CONTAIN}
                     isLooping
+                    shouldPlay={false}
+                    onLoadStart={() => setIsBuffering(true)}
+                    onLoad={() => setIsBuffering(false)}
+                    onPlaybackStatusUpdate={(status) => {
+                        // Show loader if buffering or if we are supposed to play but haven't started yet (position 0)
+                        if (status.isBuffering) {
+                            setIsBuffering(true);
+                        } else if (status.isPlaying) {
+                            setIsBuffering(false);
+                        }
+                    }}
                 />
+
+                {isBuffering && (
+                    <View style={styles.bufferingOverlay}>
+                        <ActivityIndicator size="large" color="#fff" />
+                        <Text style={styles.bufferingText}>Loading story...</Text>
+                    </View>
+                )}
             </View>
 
             <View style={styles.buttonContainer}>
@@ -167,6 +186,18 @@ const styles = StyleSheet.create({
     video: {
         width: '100%',
         height: '100%'
+    },
+    bufferingOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 10
+    },
+    bufferingText: {
+        color: '#fff',
+        marginTop: 10,
+        fontWeight: '600'
     },
     buttonContainer: { width: '100%' },
     // Custom Buttons

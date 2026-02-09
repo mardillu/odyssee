@@ -5,7 +5,7 @@ const path = require('path');
 
 router.post('/', async (req, res) => {
     try {
-        const { text } = req.body;
+        const { text, voice } = req.body;
         if (!text) return res.status(400).json({ error: 'Text is required' });
 
         const uploadDir = process.env.UPLOAD_DIR || 'uploads';
@@ -19,7 +19,7 @@ router.post('/', async (req, res) => {
             outputPath = path.join(__dirname, '../', uploadDir, filename);
         }
 
-        await ttsService.generateAudio(text, outputPath);
+        await ttsService.generateAudio(text, outputPath, voice);
 
         res.json({
             audioUrl: `/uploads/${filename}`,
