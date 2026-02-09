@@ -11,14 +11,13 @@ function getImageOrientation(filePath) {
         const result = parser.parse();
         return result.tags.Orientation; // 1=Normal, 3=180, 6=90CW, 8=270CW
     } catch (e) {
-        // console.warn(`EXIF parse failed for ${filePath}:`, e.message);
         return null;
     }
 }
 
 // Stitch images and audio into a video
 async function createVideo(imagePaths, audioPath, outputPath) {
-    console.log('Starting video creation with Ken Burns and Transitions...');
+    console.log('Starting video creation with Blurred Backgrounds + Ken Burns...');
     return new Promise(async (resolve, reject) => {
         try {
             // 1. Get Audio Duration
@@ -31,28 +30,22 @@ async function createVideo(imagePaths, audioPath, outputPath) {
             console.log(`Audio Duration: ${audioDuration}s`);
 
             const numImages = imagePaths.length;
-            const transitionDuration = 1.0; // 1 second overlap
+            const transitionDuration = 1.0;
 
             // Calculate base display time per image
-            // Total Video Time = (N * DisplayTime) - ((N-1) * TransitionTime)
-            // We want Total Video Time ~= Audio Duration.
-            // AudioDuration = N*D - (N-1)*T
-            // AudioDuration + (N-1)*T = N*D
-            // D = (AudioDuration + (N-1)*T) / N
-
             const rawDisplayDuration = (audioDuration + (numImages - 1) * transitionDuration) / numImages;
-            // Ensure minimum duration (ffmpeg xfade fails if duration < transition)
             const displayDuration = Math.max(rawDisplayDuration, transitionDuration + 0.5);
 
-            console.log(`DEBUG: Display Duration per Image: ${displayDuration}s (incl. ${transitionDuration}s transition)`);
+            console.log(`DEBUG: Display Duration per Image: ${displayDuration}s`);
 
             const command = ffmpeg();
 
-            // Image Inputs
+            // Image Inputs (Standard inputs, NO loop, NO duration here - zoompan handles it)
             for (let i = 0; i < numImages; i++) {
-                // Loop each image for enough time
-                command.input(imagePaths[i])
-                    .inputOptions([`-loop 1`, `-t ${displayDuration}`, `-noautorotate`]);
+                command.input(imagePaths[i]);
+                // We don't use -noautorotate here because we aren't using video options yet? 
+                // Actually, for image inputs, -noautorotate is valid if we handle rotation manually.
+                command.inputOptions(['-noautorotate']);
             }
             // Audio Input
             command.input(audioPath);
@@ -60,42 +53,66 @@ async function createVideo(imagePaths, audioPath, outputPath) {
             const complexFilter = [];
             const streamNames = [];
 
-            // Phase 1: Prepare each Image (Rotate -> Scale/Pad -> ZoomPan)
+            // Phase 1: Prepare each Image 
+            // Frame -> Rotate -> Split -> (BG + FG) -> Overlay -> ZoomPan -> Output
+
             for (let i = 0; i < numImages; i++) {
+                // A. Rotation
                 const orientation = getImageOrientation(imagePaths[i]);
                 let rotateFilter = '';
                 if (orientation === 6) rotateFilter = ',transpose=1';
                 else if (orientation === 3) rotateFilter = ',hflip,vflip';
                 else if (orientation === 8) rotateFilter = ',transpose=2';
 
-                // Ken Burns Effect: Zoom in approx 15% over the duration
-                // s=1280x720: Size of the box zoompan crops from
-                // z='min(zoom+0.0005,1.15)': Zoom increment per frame. 
-                // d: Duration in frames. assumed 25fps.
-                // x,y: Center of zoom. 'iw/2-(iw/zoom/2)' keeps it centered.
-
-                // Note: zoompan requires input to be scaled/padded closely or it jitters.
-                // Safest to scale input to HD first? No, zoompan on high-res input is better quality.
-                // But we must fix AR first.
-                // Let's do: [in] -> Rotate -> Scale(HD, fit) -> Pad(HD) -> Zoompan -> [out]
-                // This ensures zoompan operates on a consistent 1280x720 frame.
-
-                const frameCount = Math.ceil(displayDuration * 25);
-                const zoomExpr = `min(zoom+0.0005,1.15)`; // Gentle zoom (15% max)
-
-                // Step 1: Normalize to HD (with black bars if needed)
-                const preScaleName = `pre${i}`;
+                const rotName = `rot${i}`;
                 complexFilter.push({
-                    filter: `null${rotateFilter},scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1`,
+                    filter: `null${rotateFilter}`,
                     inputs: `${i}:v`,
-                    outputs: preScaleName
+                    outputs: rotName
                 });
 
-                // Step 2: Apply ZoomPan (Ken Burns)
+                // B. Split
+                const bgIn = `bg_in${i}`;
+                const fgIn = `fg_in${i}`;
+                complexFilter.push({
+                    filter: `split`,
+                    inputs: rotName,
+                    outputs: [bgIn, fgIn]
+                });
+
+                // C. Background Chain (Cover -> Blur -> Darken)
+                const bgOut = `bg_out${i}`;
+                complexFilter.push({
+                    filter: `scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,boxblur=20:10,eq=brightness=-0.1`,
+                    inputs: bgIn,
+                    outputs: bgOut
+                });
+
+                // D. Foreground Chain (Fit)
+                const fgOut = `fg_out${i}`;
+                complexFilter.push({
+                    filter: `scale=1280:720:force_original_aspect_ratio=decrease`,
+                    inputs: fgIn,
+                    outputs: fgOut
+                });
+
+                // E. Overlay
+                const mergedName = `merged${i}`;
+                complexFilter.push({
+                    filter: `overlay=(W-w)/2:(H-h)/2`, // Center FG on BG
+                    inputs: [bgOut, fgOut],
+                    outputs: mergedName
+                });
+
+                // F. ZoomPan (Generates the duration)
+                const frameCount = Math.ceil(displayDuration * 25);
+                const zoomExpr = `min(zoom+0.0005,1.15)`;
                 const zoomName = `v${i}`;
+
+                // d=frameCount sets the duration. s=1280x720 sets output size.
                 complexFilter.push({
                     filter: `zoompan=z='${zoomExpr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frameCount}:s=1280x720:fps=25`,
-                    inputs: preScaleName,
+                    inputs: mergedName,
                     outputs: zoomName
                 });
 
@@ -103,7 +120,6 @@ async function createVideo(imagePaths, audioPath, outputPath) {
             }
 
             // Phase 2: Chain Xfades
-            // If only 1 image, just map v0.
             let finalVideo = streamNames[0];
 
             if (numImages > 1) {
@@ -111,19 +127,7 @@ async function createVideo(imagePaths, audioPath, outputPath) {
                     const nextStream = streamNames[i + 1];
                     const outStream = `m${i}`;
 
-                    // Offset calculation
-                    // Start of fade = (i+1) * (displayDuration - transitionDuration)?? 
-                    // No. 
-                    // Clip 0 ends at D.
-                    // Clip 1 starts at Offset.
-                    // Overlap is T.
-                    // Offset = D - T.
-                    // For the Nth transition:
-                    // Offset = (i+1) * (displayDuration - transitionDuration)
-
                     const offset = (i + 1) * (displayDuration - transitionDuration);
-
-                    // console.log(`Transition ${i}: Offset ${offset}`);
 
                     complexFilter.push({
                         filter: `xfade=transition=fade:duration=${transitionDuration}:offset=${offset}`,
@@ -136,7 +140,7 @@ async function createVideo(imagePaths, audioPath, outputPath) {
             }
 
             command
-                .complexFilter(complexFilter, finalVideo) // Map final stream
+                .complexFilter(complexFilter, finalVideo)
                 .outputOptions([
                     `-map ${numImages}:a`,
                     '-c:v libx264',
