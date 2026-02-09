@@ -5,7 +5,8 @@ import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Production (Cloud Run)
-const API_URL = 'http:///10.187.204.53:8081';
+// API URL - Local Testing
+const API_URL = 'http://10.187.204.53:8081/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
