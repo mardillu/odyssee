@@ -14,14 +14,19 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'audioPath is required' });
         }
 
-        const filename = `vacation-story-${Date.now()}.mp4`;
-        const outputPath = path.join(__dirname, '../uploads', filename);
+        const uploadDir = process.env.UPLOAD_DIR || 'uploads';
 
-        // Resolve absolute paths if they are relative to uploads
-        // Assuming client sends paths like "uploads/..." or absolute
-        // We'll map them to absolute
-        const absoluteImagePaths = imagePaths.map(p => path.resolve(p)); // Adjust based on how paths are stored
-        const absoluteAudioPath = path.resolve(audioPath);
+        // Resolve absolute paths. If p includes the uploadDir (e.g. '/tmp/foo.jpg'), resolve it.
+        // If it's relative (e.g. 'uploads/foo.jpg'), join with root.
+
+        const absoluteImagePaths = imagePaths.map(p => {
+            if (path.isAbsolute(p)) return p;
+            return path.resolve(p); // If strictly relative to CWD
+        });
+        const absoluteAudioPath = path.isAbsolute(audioPath) ? audioPath : path.resolve(audioPath);
+
+        const filename = `vacation-story-${Date.now()}.mp4`;
+        const outputPath = path.join(path.isAbsolute(uploadDir) ? uploadDir : path.resolve(uploadDir), filename);
 
         await videoService.createVideo(absoluteImagePaths, absoluteAudioPath, outputPath);
 

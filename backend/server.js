@@ -11,7 +11,8 @@ const PORT = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+const uploadDir = process.env.UPLOAD_DIR || 'uploads';
+app.use('/uploads', express.static(path.isAbsolute(uploadDir) ? uploadDir : path.join(__dirname, uploadDir)));
 
 // Routes
 const uploadRoutes = require('./routes/uploadRoutes');
