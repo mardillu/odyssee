@@ -16,17 +16,24 @@ router.post('/', async (req, res) => {
 
         const uploadDir = process.env.UPLOAD_DIR || 'uploads';
 
-        // Resolve absolute paths. If p includes the uploadDir (e.g. '/tmp/foo.jpg'), resolve it.
-        // If it's relative (e.g. 'uploads/foo.jpg'), join with root.
+        // Helper to resolve path to storage location
+        const resolveToStorage = (p) => {
+            const basename = path.basename(p);
+            // If we are in cloud (UPLOAD_DIR is absolute, likely /tmp), rely on basename in UPLOAD_DIR
+            // This assumes all inputs for video are recently uploaded files
+            if (path.isAbsolute(uploadDir)) {
+                return path.join(uploadDir, basename);
+            }
+            // Local development: 'uploads' relative to project
+            return path.join(__dirname, '../', uploadDir, basename);
+        };
 
-        const absoluteImagePaths = imagePaths.map(p => {
-            if (path.isAbsolute(p)) return p;
-            return path.resolve(p); // If strictly relative to CWD
-        });
-        const absoluteAudioPath = path.isAbsolute(audioPath) ? audioPath : path.resolve(audioPath);
+        const absoluteImagePaths = imagePaths.map(p => resolveToStorage(p));
+        const absoluteAudioPath = resolveToStorage(audioPath);
 
         const filename = `vacation-story-${Date.now()}.mp4`;
-        const outputPath = path.join(path.isAbsolute(uploadDir) ? uploadDir : path.resolve(uploadDir), filename);
+        // Just use resolveToStorage for consistency
+        const outputPath = resolveToStorage(filename);
 
         await videoService.createVideo(absoluteImagePaths, absoluteAudioPath, outputPath);
 

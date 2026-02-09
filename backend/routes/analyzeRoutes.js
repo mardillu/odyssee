@@ -13,10 +13,18 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'Invalid or empty filePaths provided' });
         }
 
-        // Fix paths to be absolute for fs.readFileSync in service, or relative to cwd
-        // Service uses fs.readFileSync(path), so relative to CWD (project root) works if passed correctly.
-        // Incoming filePaths are like "/uploads/filename.jpg" (from upload response) -> remove leading slash if needed
-        const distinctPaths = filePaths.map(p => p.startsWith('/') ? p.substring(1) : p);
+        const uploadDir = process.env.UPLOAD_DIR || 'uploads';
+
+        // Helper to resolve path to storage location
+        const resolveToStorage = (p) => {
+            const basename = path.basename(p);
+            if (path.isAbsolute(uploadDir)) {
+                return path.join(uploadDir, basename);
+            }
+            return path.join(__dirname, '../', uploadDir, basename);
+        };
+
+        const distinctPaths = filePaths.map(p => resolveToStorage(p));
 
         const descriptions = await aiService.analyzeImages(distinctPaths);
 

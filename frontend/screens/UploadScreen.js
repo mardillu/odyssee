@@ -4,8 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-// API URL - Change this to your computer's IP if testing on physical device
-const API_URL = 'http://192.168.0.57:3000/api';
+// API URL - Production (Cloud Run)
+const API_URL = 'https://odyssea-backend-357881092183.us-central1.run.app/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
@@ -116,6 +116,10 @@ export default function UploadScreen({ navigation }) {
                     </TouchableOpacity>
                 </View>
             )}
+
+            <Text style={styles.disclaimerText}>
+                Photos are processed temporarily for this session and are not permanently stored.
+            </Text>
         </SafeAreaView>
     );
 }
@@ -187,5 +191,12 @@ const styles = StyleSheet.create({
         color: '#007AFF',
         fontSize: 17,
         fontWeight: '600'
+    },
+    disclaimerText: {
+        marginTop: 20,
+        textAlign: 'center',
+        color: '#999',
+        fontSize: 12,
+        fontStyle: 'italic'
     }
 });

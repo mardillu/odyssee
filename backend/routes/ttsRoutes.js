@@ -8,8 +8,16 @@ router.post('/', async (req, res) => {
         const { text } = req.body;
         if (!text) return res.status(400).json({ error: 'Text is required' });
 
+        const uploadDir = process.env.UPLOAD_DIR || 'uploads';
         const filename = `speech-${Date.now()}.mp3`;
-        const outputPath = path.join(__dirname, '../uploads', filename);
+
+        // Resolve output path
+        let outputPath;
+        if (path.isAbsolute(uploadDir)) {
+            outputPath = path.join(uploadDir, filename);
+        } else {
+            outputPath = path.join(__dirname, '../', uploadDir, filename);
+        }
 
         await ttsService.generateAudio(text, outputPath);
 

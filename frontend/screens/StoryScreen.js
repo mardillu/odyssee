@@ -1,9 +1,10 @@
 import React, { useState, useCallback, memo } from 'react';
 import { View, Text, TextInput, ScrollView, StyleSheet, ActivityIndicator, Alert, Image, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const API_URL = 'http://192.168.0.57:3000/api';
+const API_URL = 'https://odyssea-backend-357881092183.us-central1.run.app/api';
 
 // Memoized Card Component to prevent unnecessary re-renders
 const ImageCard = memo(({ item, index, onUpdate, apiBaseUrl }) => {
@@ -125,17 +126,36 @@ export default function StoryScreen({ route, navigation }) {
         }
     };
 
+    const showInfo = () => {
+        Alert.alert(
+            "How this works",
+            "Gemini analyzes the visual features of your photos (like location, mood, and time) to craft a unique story. \n\nYou can edit the text if it's not quite right!",
+            [{ text: "Got it" }]
+        );
+    };
+
     const renderHeader = () => (
         <View>
-            <Text style={styles.header}>Review Your Story</Text>
+            <View style={styles.headerRow}>
+                <Text style={styles.header}>Review Your Story</Text>
+                <TouchableOpacity onPress={showInfo} style={styles.infoButton}>
+                    <Ionicons name="information-circle-outline" size={24} color="#007AFF" />
+                </TouchableOpacity>
+            </View>
+
             <Text style={styles.label}>Full Story (Editable):</Text>
             <TextInput
                 style={styles.storyInput}
                 multiline
                 value={storyText}
                 onChangeText={setStoryText}
-                scrollEnabled={false} // Let parent scroll
+                scrollEnabled={true}
+                nestedScrollEnabled={true}
             />
+            <Text style={styles.aiDisclaimer}>
+                AI can make mistakes. Please review your story.
+            </Text>
+
             <Text style={styles.subHeader}>Picture Details:</Text>
         </View>
     );
@@ -200,7 +220,10 @@ export default function StoryScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
     container: { flex: 1, marginHorizontal: 8, backgroundColor: '#f5f5f5' },
-    header: { fontSize: 28, fontWeight: '800', marginBottom: 20, color: '#333', letterSpacing: 0.5, marginTop: 10 },
+    headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, marginTop: 10 },
+    header: { fontSize: 28, fontWeight: '800', color: '#333', letterSpacing: 0.5 },
+    infoButton: { padding: 8 },
+    aiDisclaimer: { fontSize: 12, color: '#888', fontStyle: 'italic', marginTop: 8, textAlign: 'right' },
     subHeader: { fontSize: 20, fontWeight: '700', marginTop: 24, marginBottom: 16, color: '#444' },
     label: { fontSize: 14, fontWeight: '600', marginBottom: 8, color: '#666', textTransform: 'uppercase', letterSpacing: 1 },
 
