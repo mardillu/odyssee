@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 
-const API_URL = 'https://odyssea-backend-357881092183.us-central1.run.app';
+const API_URL = 'http:///10.187.204.53:8081';
 
 export default function ResultScreen({ route, navigation }) {
     const { videoUrl } = route.params;
@@ -109,7 +109,7 @@ export default function ResultScreen({ route, navigation }) {
                 />
 
                 {isBuffering && (
-                    <View style={styles.bufferingOverlay}>
+                    <View style={styles.bufferingOverlay} pointerEvents="none">
                         <ActivityIndicator size="large" color="#fff" />
                         <Text style={styles.bufferingText}>Loading story...</Text>
                     </View>
