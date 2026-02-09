@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 
-const API_URL = 'http://10.187.204.53:8081'; // Note: ResultScreen constructs url differently?
+const API_URL = 'http://10.187.204.53:3000'; // Note: ResultScreen constructs url differently?
 
 export default function ResultScreen({ route, navigation }) {
     const { videoUrl } = route.params;

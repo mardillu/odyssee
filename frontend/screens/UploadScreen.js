@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Production (Cloud Run)
 // API URL - Local Testing
-const API_URL = 'http://10.187.204.53:8081/api';
+const API_URL = 'http://10.187.204.53:3000/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
@@ -51,6 +51,9 @@ export default function UploadScreen({ navigation }) {
             const uploadRes = await axios.post(`${API_URL}/upload`, formData, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
+
+            console.log("DEBUG: Upload Response Status:", uploadRes.status);
+            console.log("DEBUG: Upload Response Data:", JSON.stringify(uploadRes.data, null, 2));
 
             const uploadedFiles = uploadRes.data.files; // Array of { path: '/uploads/...' }
 
