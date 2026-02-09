@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const API_URL = 'http://192.168.1.199:3000/api';
+const API_URL = 'https://odyssea-backend-357881092183.us-central1.run.app/api';
 
 // Memoized Card Component to prevent unnecessary re-renders
 const ImageCard = memo(({ item, index, onUpdate, apiBaseUrl }) => {
@@ -54,8 +54,9 @@ export default function StoryScreen({ route, navigation }) {
     const { data: initialData, images } = route.params;
 
     const [storyText, setStoryText] = useState(initialData.story.story);
-    const [descriptions, setDescriptions] = useState(initialData.descriptions.map(d => ({
+    const [descriptions, setDescriptions] = useState(initialData.descriptions.map((d, index) => ({
         ...d,
+        path: images[index]?.path, // Ensure we carry over the file path!
         location: d.location || '',
         city: d.city || '',
         timeOfDay: d.timeOfDay || '',
@@ -137,7 +138,7 @@ export default function StoryScreen({ route, navigation }) {
     };
 
     const renderHeader = () => (
-        <View style={{marginHorizontal: 8}}>
+        <View style={{ marginHorizontal: 8 }}>
             <View style={styles.headerRow}>
                 <Text style={styles.header}>Review Your Story</Text>
                 <TouchableOpacity onPress={showInfo} style={styles.infoButton}>

@@ -5,8 +5,9 @@ import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Production (Cloud Run)
+const API_URL = 'https://odyssea-backend-357881092183.us-central1.run.app/api';
 // API URL - Local Testing
-const API_URL = 'http://192.168.1.199:3000/api';
+// const API_URL = 'http://192.168.1.199:3000/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
