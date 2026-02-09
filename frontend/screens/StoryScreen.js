@@ -3,7 +3,7 @@ import { View, Text, TextInput, ScrollView, StyleSheet, ActivityIndicator, Alert
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const API_URL = 'http://192.168.1.200:3000/api';
+const API_URL = 'http://192.168.0.57:3000/api';
 
 // Memoized Card Component to prevent unnecessary re-renders
 const ImageCard = memo(({ item, index, onUpdate, apiBaseUrl }) => {
@@ -136,7 +136,7 @@ export default function StoryScreen({ route, navigation }) {
                 onChangeText={setStoryText}
                 scrollEnabled={false} // Let parent scroll
             />
-            <Text style={styles.subHeader}>Image Details (for Regeneration):</Text>
+            <Text style={styles.subHeader}>Picture Details:</Text>
         </View>
     );
 
@@ -147,7 +147,7 @@ export default function StoryScreen({ route, navigation }) {
                 onPress={handleRegenerateStory}
                 activeOpacity={0.8}
             >
-                <Text style={styles.secondaryButtonText}>✨ Regenerate Story</Text>
+                <Text style={styles.secondaryButtonText}>Regenerate Story</Text>
             </TouchableOpacity>
 
             <View style={{ height: 30 }} />
@@ -163,7 +163,7 @@ export default function StoryScreen({ route, navigation }) {
                     onPress={handleCreateVideo}
                     activeOpacity={0.8}
                 >
-                    <Text style={styles.primaryButtonText}>🎬 Create Video</Text>
+                    <Text style={styles.primaryButtonText}>Create Video</Text>
                 </TouchableOpacity>
             )}
         </View>
@@ -199,7 +199,7 @@ export default function StoryScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, paddingHorizontal: 20, paddingTop: 10, backgroundColor: '#f5f5f5' },
+    container: { flex: 1, marginHorizontal: 8, backgroundColor: '#f5f5f5' },
     header: { fontSize: 28, fontWeight: '800', marginBottom: 20, color: '#333', letterSpacing: 0.5, marginTop: 10 },
     subHeader: { fontSize: 20, fontWeight: '700', marginTop: 24, marginBottom: 16, color: '#444' },
     label: { fontSize: 14, fontWeight: '600', marginBottom: 8, color: '#666', textTransform: 'uppercase', letterSpacing: 1 },
@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
     imageCard: {
         marginBottom: 20,
         padding: 12,
+        marginHorizontal: 8,
         backgroundColor: '#fff',
         borderRadius: 20,
         // Shadow

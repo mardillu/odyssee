@@ -5,7 +5,7 @@ import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Change this to your computer's IP if testing on physical device
-const API_URL = 'http://192.168.1.200:3000/api';
+const API_URL = 'http://192.168.0.57:3000/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
@@ -101,7 +101,7 @@ export default function UploadScreen({ navigation }) {
                         onPress={pickImages}
                         activeOpacity={0.8}
                     >
-                        <Text style={styles.secondaryButtonText}>📷 Pick Images</Text>
+                        <Text style={styles.secondaryButtonText}>Pick Images</Text>
                     </TouchableOpacity>
 
                     <View style={{ height: 16 }} />
@@ -112,7 +112,7 @@ export default function UploadScreen({ navigation }) {
                         disabled={images.length === 0}
                         activeOpacity={0.8}
                     >
-                        <Text style={styles.primaryButtonText}>Analyze & Create Story 🚀</Text>
+                        <Text style={styles.primaryButtonText}>Analyze & Create Story</Text>
                     </TouchableOpacity>
                 </View>
             )}

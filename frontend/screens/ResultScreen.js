@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 
-const API_URL = 'http://192.168.1.200:3000';
+const API_URL = 'http://192.168.0.57:3000';
 
 export default function ResultScreen({ route, navigation }) {
     const { videoUrl } = route.params;
@@ -107,7 +107,7 @@ export default function ResultScreen({ route, navigation }) {
                     {sharing ? (
                         <ActivityIndicator color="#fff" />
                     ) : (
-                        <Text style={styles.primaryButtonText}>Share Video 📤</Text>
+                        <Text style={styles.primaryButtonText}>Share Video</Text>
                     )}
                 </TouchableOpacity>
 
@@ -122,7 +122,7 @@ export default function ResultScreen({ route, navigation }) {
                     {saving ? (
                         <ActivityIndicator color="#fff" />
                     ) : (
-                        <Text style={styles.primaryButtonText}>Save to Gallery 💾</Text>
+                        <Text style={styles.primaryButtonText}>Save to Gallery</Text>
                     )}
                 </TouchableOpacity>
 
@@ -134,7 +134,7 @@ export default function ResultScreen({ route, navigation }) {
                     disabled={sharing || saving}
                     activeOpacity={0.8}
                 >
-                    <Text style={styles.secondaryButtonText}>Start Over 🔄</Text>
+                    <Text style={styles.secondaryButtonText}>Start Over</Text>
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
