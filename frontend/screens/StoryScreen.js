@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const API_URL = 'http://10.187.204.53:3000/api';
+const API_URL = 'http://192.168.1.199:3000/api';
 
 // Memoized Card Component to prevent unnecessary re-renders
 const ImageCard = memo(({ item, index, onUpdate, apiBaseUrl }) => {
@@ -137,7 +137,7 @@ export default function StoryScreen({ route, navigation }) {
     };
 
     const renderHeader = () => (
-        <View>
+        <View style={{marginHorizontal: 8}}>
             <View style={styles.headerRow}>
                 <Text style={styles.header}>Review Your Story</Text>
                 <TouchableOpacity onPress={showInfo} style={styles.infoButton}>
@@ -181,7 +181,7 @@ export default function StoryScreen({ route, navigation }) {
     );
 
     const renderFooter = () => (
-        <View style={{ paddingBottom: 50 }}>
+        <View style={{ paddingBottom: 20, marginHorizontal: 8 }}>
             <TouchableOpacity
                 style={styles.secondaryButton}
                 onPress={handleRegenerateStory}
@@ -190,7 +190,7 @@ export default function StoryScreen({ route, navigation }) {
                 <Text style={styles.secondaryButtonText}>Regenerate Story</Text>
             </TouchableOpacity>
 
-            <View style={{ height: 30 }} />
+            <View style={{ height: 16 }} />
 
             {loading ? (
                 <View style={styles.loadingContainer}>
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     voiceTextSelected: { color: '#007AFF', fontWeight: 'bold' },
 
     storyInput: {
-        minHeight: 120, // Dynamic height better?
+        height: 150, // Dynamic height better?
         backgroundColor: '#fff',
         borderRadius: 16,
         padding: 16,

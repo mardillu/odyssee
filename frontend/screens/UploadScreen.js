@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 // API URL - Production (Cloud Run)
 // API URL - Local Testing
-const API_URL = 'http://10.187.204.53:3000/api';
+const API_URL = 'http://192.168.1.199:3000/api';
 
 export default function UploadScreen({ navigation }) {
     const [images, setImages] = useState([]);
