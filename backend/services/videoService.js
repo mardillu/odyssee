@@ -148,7 +148,8 @@ async function createVideo(imagePaths, audioPath, outputPath) {
                     '-shortest',
                     '-preset ultrafast',
                     '-map_metadata -1',
-                    '-metadata:s:v:0 rotate=0'
+                    '-metadata:s:v:0 rotate=0',
+                    '-movflags +faststart'
                 ])
                 .save(outputPath)
                 .on('end', () => {

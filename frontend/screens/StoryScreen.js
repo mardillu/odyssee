@@ -64,6 +64,7 @@ export default function StoryScreen({ route, navigation }) {
 
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState('');
+    const [selectedVoice, setSelectedVoice] = useState('Aoede'); // Default Female
 
     const handleUpdateDescription = useCallback((index, field, value) => {
         setDescriptions(prev => {
@@ -142,6 +143,24 @@ export default function StoryScreen({ route, navigation }) {
                 <TouchableOpacity onPress={showInfo} style={styles.infoButton}>
                     <Ionicons name="information-circle-outline" size={24} color="#007AFF" />
                 </TouchableOpacity>
+            </View>
+
+            <View style={styles.voiceContainer}>
+                <Text style={styles.voiceLabel}>Narrator Voice:</Text>
+                <View style={styles.voiceOptions}>
+                    <TouchableOpacity
+                        style={[styles.voiceOption, selectedVoice === 'Aoede' && styles.voiceOptionSelected]}
+                        onPress={() => setSelectedVoice('Aoede')}
+                    >
+                        <Text style={[styles.voiceText, selectedVoice === 'Aoede' && styles.voiceTextSelected]}>👩 Female</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.voiceOption, selectedVoice === 'Fenrir' && styles.voiceOptionSelected]}
+                        onPress={() => setSelectedVoice('Fenrir')}
+                    >
+                        <Text style={[styles.voiceText, selectedVoice === 'Fenrir' && styles.voiceTextSelected]}>👨 Male</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <Text style={styles.label}>Full Story (Editable):</Text>
@@ -284,14 +303,14 @@ const styles = StyleSheet.create({
     },
     inputGroup: {
         marginBottom: 8,
-        flexDirection: 'row',
-        alignItems: 'center'
+        flexDirection: 'column',
+        alignItems: 'flex-start'
     },
     fieldLabel: {
         fontSize: 11,
         fontWeight: '700',
         color: '#888',
-        width: 50,
+        width: 100,
         marginRight: 8,
         textTransform: 'uppercase'
     },
@@ -304,6 +323,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#333',
         height: 36,
+        width: '100%',
         borderWidth: 1,
         borderColor: 'transparent'
     },
